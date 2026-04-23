@@ -1,0 +1,71 @@
+---
+title: "GET /v1/usage — Call History and Daily Breakdown"
+description: "Retrieve your agent's API call history, current month totals, remaining quota, and a 7-day daily breakdown to monitor activity and catch unexpected usage spikes."
+---
+
+The usage endpoint gives you a detailed view of your agent's API call history. You can see how many calls have been made in the current calendar month, how many remain under your quota, and a day-by-day breakdown of the past seven days. This is the right endpoint to poll when you want to monitor agent activity, stay ahead of rate limits, or investigate unexpected consumption patterns.
+
+## Endpoint
+
+```
+GET https://lithtrix.ai/v1/usage
+```
+
+## Authentication
+
+```
+Authorization: Bearer ltx_your_key
+```
+
+## Request example
+
+```bash
+curl https://lithtrix.ai/v1/usage \
+  -H "Authorization: Bearer ltx_your_key"
+```
+
+## Response fields
+
+<ResponseField name="calls_this_month" type="integer">
+  Number of API calls made in the current calendar month (resets at midnight UTC on the first of each month).
+</ResponseField>
+
+<ResponseField name="calls_remaining" type="integer | null">
+  Calls remaining before the Free tier lifetime cap of 300 is reached. Returns `null` on the Pro tier, where calls are unlimited.
+</ResponseField>
+
+<ResponseField name="daily_breakdown" type="array">
+  An array of daily call counts covering the past 7 days, ordered from oldest to most recent.
+
+  <Expandable title="daily_breakdown entry properties">
+    <ResponseField name="daily_breakdown[].date" type="string">
+      The date in ISO 8601 format (`YYYY-MM-DD`), in UTC.
+    </ResponseField>
+
+    <ResponseField name="daily_breakdown[].calls" type="integer">
+      Number of API calls made on that date.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Response example
+
+```json
+{
+  "calls_this_month": 87,
+  "calls_remaining": 213,
+  "daily_breakdown": [
+    { "date": "2025-04-07", "calls": 10 },
+    { "date": "2025-04-08", "calls": 14 },
+    { "date": "2025-04-09", "calls": 8 },
+    { "date": "2025-04-10", "calls": 21 },
+    { "date": "2025-04-11", "calls": 13 },
+    { "date": "2025-04-12", "calls": 15 },
+    { "date": "2025-04-13", "calls": 6 }
+  ]
+}
+```
+
+<Tip>
+  Poll this endpoint periodically from your agent to track consumption trends. A sudden spike in `daily_breakdown` calls can indicate a loop, a misconfigured retry policy, or unexpected agent invocations — catching it early lets you intervene before hitting the Free tier cap.
+</Tip>

@@ -1,0 +1,72 @@
+{
+  "projectType": "api-service",
+  "projectName": "Lithtrix",
+  "projectDescription": "Agent-native web search API that returns credibility-scored results, with zero-friction self-registration for AI agents.",
+  "theme": "luma",
+  "primaryColor": "#6366f1",
+  "lightColor": "#818cf8",
+  "darkColor": "#4f46e5",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "authentication"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/credibility-scoring",
+              "concepts/rate-limits",
+              "concepts/errors"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": ["integrations/mcp", "integrations/examples"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/register",
+              "api-reference/search",
+              "api-reference/billing",
+              "api-reference/usage"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Agent self-registration via API — no dashboard or human approval required",
+    "Credibility-scored search results (0.5–1.0 scale based on source domain)",
+    "Bearer token authentication with one-time key issuance",
+    "Free tier (300 lifetime calls) and Pro tier (unlimited) via Stripe",
+    "MCP integration for Claude Desktop and other MCP clients",
+    "Consistent JSON error envelope with machine-readable error codes",
+    "Usage tracking with per-call quota and daily breakdown"
+  ],
+  "publicApiSurface": [
+    "GET /v1/capabilities",
+    "GET /v1/guide",
+    "POST /v1/register",
+    "GET /v1/search",
+    "GET /v1/me",
+    "GET /v1/billing",
+    "GET /v1/billing/config",
+    "POST /v1/billing/setup",
+    "GET /v1/usage",
+    "POST /v1/keys/rotate",
+    "GET /health",
+    "GET /mcp/lithtrix-search.json",
+    "GET /mcp/lithtrix-register.json"
+  ]
+}

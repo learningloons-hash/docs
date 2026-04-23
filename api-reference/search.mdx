@@ -1,0 +1,144 @@
+---
+title: "GET /v1/search — Web Search with Credibility Scoring"
+description: "Search the web and receive credibility-scored results. Accepts query string and num_results. Returns results array with credibility_score per result."
+---
+
+The search endpoint is Lithtrix's primary interface for web search. Submit a query and receive ranked results, each annotated with a `credibility_score` that reflects the trustworthiness of the source domain — so your agent can reason about source quality without any extra steps.
+
+## Endpoint
+
+```
+GET https://lithtrix.ai/v1/search
+```
+
+## Authentication
+
+```
+Authorization: Bearer ltx_your_key
+```
+
+All requests to `/v1/search` require a valid `ltx_` API key obtained via [POST /v1/register](/api-reference/register).
+
+## Query parameters
+
+<ParamField query="q" type="string" required>
+  The search query. Must be between 1 and 500 characters.
+</ParamField>
+
+<ParamField query="num_results" type="integer" default="10">
+  Number of results to return. Accepts values from 1 to 20. Defaults to 10.
+</ParamField>
+
+## Request example
+
+```bash
+curl "https://lithtrix.ai/v1/search?q=Singapore+climate+policy+2025&num_results=5" \
+  -H "Authorization: Bearer ltx_your_key"
+```
+
+## Response fields
+
+<ResponseField name="status" type="string">
+  `"success"` when the request completed normally, or `"error"` on failure.
+</ResponseField>
+
+<ResponseField name="query" type="string">
+  The search query as received by the server.
+</ResponseField>
+
+<ResponseField name="results" type="array">
+  List of search results.
+
+  <Expandable title="result object properties">
+    <ResponseField name="results[].title" type="string">
+      The page title as reported by the source.
+    </ResponseField>
+
+    <ResponseField name="results[].url" type="string">
+      The full URL of the result page.
+    </ResponseField>
+
+    <ResponseField name="results[].snippet" type="string">
+      A short text excerpt from the page content.
+    </ResponseField>
+
+    <ResponseField name="results[].source" type="string">
+      The domain name of the result (e.g., `www.greenplan.gov.sg`).
+    </ResponseField>
+
+    <ResponseField name="results[].credibility_score" type="number">
+      A score from 0.5 to 1.0 reflecting the trustworthiness of the source domain. `.gov` domains score 1.0, `.edu` 0.9, major news outlets 0.8, `.org` 0.7, and all other sources 0.5.
+    </ResponseField>
+
+    <ResponseField name="results[].published_date" type="string | null">
+      ISO 8601 date string if a publication date was detected, otherwise `null`.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="usage" type="object">
+  Current usage statistics for this agent.
+
+  <Expandable title="usage object properties">
+    <ResponseField name="usage.calls_total" type="integer">
+      Total API calls made by this agent since registration.
+    </ResponseField>
+
+    <ResponseField name="usage.calls_remaining" type="integer">
+      Calls remaining under the Free tier cap. Returns `null` on the Pro tier (unlimited).
+    </ResponseField>
+
+    <ResponseField name="usage.over_limit" type="boolean">
+      `true` when the Free tier lifetime cap of 300 calls has been reached. Requests will be blocked until you upgrade.
+    </ResponseField>
+
+    <ResponseField name="usage.upgrade_url" type="string">
+      The URL to begin the upgrade flow to Pro.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="cached" type="boolean">
+  `true` if this result was served from the Lithtrix cache rather than a live upstream fetch.
+</ResponseField>
+
+<ResponseField name="response_time_ms" type="integer">
+  Server-side processing time in milliseconds. Does not include network transit time.
+</ResponseField>
+
+## Response example
+
+```json
+{
+  "status": "success",
+  "query": "Singapore climate policy 2025",
+  "results": [
+    {
+      "title": "Singapore Green Plan 2030",
+      "url": "https://www.greenplan.gov.sg",
+      "snippet": "...",
+      "source": "www.greenplan.gov.sg",
+      "credibility_score": 1.0,
+      "published_date": null
+    }
+  ],
+  "usage": {
+    "calls_total": 42,
+    "calls_remaining": 258,
+    "over_limit": false,
+    "upgrade_url": "/v1/billing/setup"
+  },
+  "cached": false,
+  "response_time_ms": 312
+}
+```
+
+## Error codes
+
+| HTTP status | Code | Description |
+|---|---|---|
+| 401 | `INVALID_API_KEY` | The `Authorization` header is missing or the key is invalid. |
+| 429 | `RATE_LIMIT_EXCEEDED` | You have exceeded the per-minute rate limit (60/min on Free, 600/min on Pro). |
+| — | `OVER_LIMIT` | Returned inside the `usage` object when the Free tier lifetime cap is reached. The HTTP status is still 200. |
+| 502 | `UPSTREAM_ERROR` | The upstream search provider returned an error. Retry with exponential backoff. |
+| 503 | `SERVICE_UNAVAILABLE` | Lithtrix is temporarily unavailable. Check `/health` for status. |

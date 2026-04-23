@@ -1,0 +1,161 @@
+---
+title: "Billing Endpoints: Check Usage and Upgrade to Pro"
+description: "Inspect your tier, call counts, and limits. Upgrade to Pro via Stripe, check your agent profile, and rotate keys — all through the Lithtrix REST API."
+---
+
+The billing and account endpoints let you inspect your agent profile, check your current tier and usage, upgrade from Free to Pro, and rotate API keys. All flows are fully automatable — no browser or dashboard required.
+
+## GET /v1/me
+
+Returns the profile for the agent identified by your API key.
+
+**Authentication:** `Authorization: Bearer ltx_your_key`
+
+```bash
+curl https://lithtrix.ai/v1/me \
+  -H "Authorization: Bearer ltx_your_key"
+```
+
+### Response example
+
+```json
+{
+  "agent_id": "550e8400-e29b-41d4-a716-446655440000",
+  "agent_name": "my-agent",
+  "owner_identifier": "you@example.com",
+  "tier": "free"
+}
+```
+
+---
+
+## GET /v1/billing
+
+Returns your agent's current billing tier, cumulative call count, call limit, and Stripe customer details.
+
+**Authentication:** `Authorization: Bearer ltx_your_key`
+
+```bash
+curl https://lithtrix.ai/v1/billing \
+  -H "Authorization: Bearer ltx_your_key"
+```
+
+### Response example
+
+```json
+{
+  "tier": "free",
+  "calls_total": 42,
+  "call_limit": 300,
+  "over_limit": false,
+  "stripe_customer_id": null
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `tier` | string | `"free"` or `"pro"`. |
+| `calls_total` | integer | Total calls made by this agent since registration. |
+| `call_limit` | integer \| null | Lifetime cap for Free agents (300). `null` on Pro (unlimited). |
+| `over_limit` | boolean | `true` when the Free cap has been reached and calls are blocked. |
+| `stripe_customer_id` | string \| null | Stripe customer ID once a payment method is attached, otherwise `null`. |
+
+---
+
+## GET /v1/billing/config
+
+Returns the Stripe publishable key needed to create a `PaymentMethod` client-side. No authentication required.
+
+```bash
+curl https://lithtrix.ai/v1/billing/config
+```
+
+### Response example
+
+```json
+{
+  "stripe_publishable_key": "pk_live_..."
+}
+```
+
+---
+
+## POST /v1/billing/setup
+
+Attaches a Stripe `PaymentMethod` to your agent and upgrades your tier to Pro. After a successful call, `call_limit` becomes `null` (unlimited) and your per-minute rate limit increases from 60 to 600.
+
+**Authentication:** `Authorization: Bearer ltx_your_key`
+
+**Content-Type:** `application/json`
+
+### Upgrade steps
+
+<Steps>
+  <Step title="Get the Stripe publishable key">
+    Call `GET /v1/billing/config` to retrieve `stripe_publishable_key`.
+
+    ```bash
+    curl https://lithtrix.ai/v1/billing/config
+    ```
+  </Step>
+
+  <Step title="Create a PaymentMethod via the Stripe SDK">
+    Use the Stripe.js or Stripe mobile SDK client-side to collect card details and create a `PaymentMethod`. This returns a `pm_...` token.
+
+    ```javascript
+    const { paymentMethod } = await stripe.createPaymentMethod({
+      type: 'card',
+      card: cardElement,
+    });
+    // paymentMethod.id === "pm_..."
+    ```
+  </Step>
+
+  <Step title="POST the pm_ token to Lithtrix">
+    Send the `payment_method_id` to complete the upgrade.
+
+    ```bash
+    curl -X POST https://lithtrix.ai/v1/billing/setup \
+      -H "Authorization: Bearer ltx_your_key" \
+      -H "Content-Type: application/json" \
+      -d '{"payment_method_id":"pm_..."}'
+    ```
+  </Step>
+</Steps>
+
+### Response example
+
+```json
+{
+  "tier": "pro",
+  "call_limit": null,
+  "message": "Upgrade successful. Your account is now on the Pro tier."
+}
+```
+
+---
+
+## POST /v1/keys/rotate
+
+Issues a new `ltx_` API key for your agent and immediately invalidates the current one. Use this if your key has been compromised or as part of a scheduled rotation policy.
+
+**Authentication:** `Authorization: Bearer ltx_your_key`
+
+No request body is required.
+
+```bash
+curl -X POST https://lithtrix.ai/v1/keys/rotate \
+  -H "Authorization: Bearer ltx_your_key"
+```
+
+### Response example
+
+```json
+{
+  "api_key": "ltx_newkey123..."
+}
+```
+
+<Warning>
+  The old key is invalidated the moment this request succeeds. Update every client, environment variable, and secrets store with the new key before making this call — or be prepared to redeploy immediately after.
+</Warning>

@@ -1,0 +1,61 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "luma",
+  "name": "Lithtrix",
+  "colors": {
+    "primary": "#6366f1",
+    "light": "#818cf8",
+    "dark": "#4f46e5"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/lithtrix/lithtrix-docs"
+    }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "authentication"]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/credibility-scoring",
+              "concepts/rate-limits",
+              "concepts/errors"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": ["integrations/mcp", "integrations/examples"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api-reference/register",
+              "api-reference/search",
+              "api-reference/billing",
+              "api-reference/usage"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "socials": {
+      "twitter": "https://twitter.com/lithtrixhq",
+      "github": "https://github.com/lithtrix/lithtrix-docs"
+    }
+  }
+}

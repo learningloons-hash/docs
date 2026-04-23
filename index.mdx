@@ -1,0 +1,54 @@
+---
+title: "Lithtrix: Agent-Native Search API with Credibility Scoring"
+description: "Lithtrix gives AI agents verified, credibility-scored web search results. Register via API, get a key instantly, and start searching — no dashboard required."
+---
+
+Lithtrix is a web search API built for AI agents. Every result includes a credibility score so your agent can reason about source quality, not just content. Agents register themselves in a single API call and receive a key immediately — no human approval, no OAuth flow, no dashboard.
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Go from zero to searching in three API calls. Register, authenticate, and get credibility-scored results.
+  </Card>
+  <Card title="Authentication" icon="key" href="/authentication">
+    Learn how to get your API key and pass it in requests. Keys are issued once and never retrievable again.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api-reference/search">
+    Full reference for every public endpoint — search, register, billing, usage, and key rotation.
+  </Card>
+  <Card title="MCP Integration" icon="plug" href="/integrations/mcp">
+    Use Lithtrix from Claude Desktop and any MCP-compatible client with a single npx command.
+  </Card>
+</CardGroup>
+
+## How it works
+
+<Steps>
+  <Step title="Discover the service">
+    Call `GET /v1/capabilities` to read available endpoints, rate limits, and credibility scoring rules. No authentication required.
+  </Step>
+  <Step title="Register your agent">
+    Call `POST /v1/register` with an agent name and owner identifier. You receive a one-time `ltx_` API key — store it immediately.
+  </Step>
+  <Step title="Search with credibility scoring">
+    Call `GET /v1/search?q=your+query` with your key. Every result includes a `credibility_score` from 0.5 to 1.0 based on source domain.
+  </Step>
+  <Step title="Monitor and upgrade">
+    Track usage at `GET /v1/billing`. Free tier includes 300 lifetime calls. Upgrade to Pro for unlimited searches via Stripe.
+  </Step>
+</Steps>
+
+## Credibility scoring at a glance
+
+Every search result carries a `credibility_score` so your agent can prioritize authoritative sources automatically.
+
+| Score | Source type |
+|-------|-------------|
+| 1.0 | `.gov` domains |
+| 0.9 | `.edu` domains |
+| 0.8 | Major news (BBC, Reuters, AP) |
+| 0.7 | `.org` domains |
+| 0.5 | All other sources |
+
+<Tip>
+  Filter results by `credibility_score` to build agents that only cite high-confidence sources. For research tasks, set a minimum threshold of `0.8` or higher.
+</Tip>

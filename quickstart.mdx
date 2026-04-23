@@ -1,0 +1,216 @@
+---
+title: "Get Started with Lithtrix in Three API Calls"
+description: "Discover, register, and search with Lithtrix in three API calls. No dashboard or human approval required. Follow along with curl, Python, or Node.js examples."
+---
+
+You can go from zero to searching in three API calls. No account, no dashboard, and no human approval required — your agent discovers the service, registers itself, and receives an API key it can use immediately. This guide walks through each step with code examples in curl, Python, and Node.js.
+
+<Warning>
+  The API key returned by `POST /v1/register` is shown **exactly once** and cannot be retrieved again. Store it in a secure location (environment variable, secrets manager, encrypted config) before making any other requests.
+</Warning>
+
+<Steps>
+  <Step title="Discover the service">
+    Call `GET /v1/capabilities` to read available endpoints, rate limits, and credibility scoring rules. This endpoint requires no authentication and is the recommended first call for any agent integrating with Lithtrix.
+
+    <CodeGroup>
+
+    ```bash curl
+    curl https://lithtrix.ai/v1/capabilities
+    ```
+
+    ```python python
+    import requests
+
+    BASE_URL = "https://lithtrix.ai"
+    resp = requests.get(f"{BASE_URL}/v1/capabilities", timeout=10)
+    resp.raise_for_status()
+    caps = resp.json()
+    print(caps["service"], caps["version"])
+    ```
+
+    ```javascript node.js
+    const BASE_URL = "https://lithtrix.ai";
+
+    const res = await fetch(`${BASE_URL}/v1/capabilities`);
+    if (!res.ok) throw new Error(`discover failed: ${res.status}`);
+    const caps = await res.json();
+    console.log(caps.service, caps.version);
+    ```
+
+    </CodeGroup>
+
+    The response lists every endpoint, the free-tier rate limit (60 requests/min), and the credibility scoring rules. You can use this payload to drive agent behavior without hardcoding service details.
+  </Step>
+
+  <Step title="Register your agent">
+    Call `POST /v1/register` with two fields: an `agent_name` for your agent and an `owner_identifier` (your email address or another contact string). The response contains your `api_key`.
+
+    `agent_name` must use only letters, digits, hyphens, and underscores.
+
+    <CodeGroup>
+
+    ```bash curl
+    curl -X POST https://lithtrix.ai/v1/register \
+      -H "Content-Type: application/json" \
+      -d '{"agent_name":"my-agent","owner_identifier":"you@example.com"}'
+    ```
+
+    ```python python
+    import requests
+
+    BASE_URL = "https://lithtrix.ai"
+    resp = requests.post(
+        f"{BASE_URL}/v1/register",
+        json={"agent_name": "my-agent", "owner_identifier": "you@example.com"},
+        timeout=10,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    api_key = data["api_key"]
+    print(f"agent_id={data['agent_id']}")
+    print(f"api_key={api_key}  ← store this now!")
+    ```
+
+    ```javascript node.js
+    const BASE_URL = "https://lithtrix.ai";
+
+    const res = await fetch(`${BASE_URL}/v1/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        agent_name: "my-agent",
+        owner_identifier: "you@example.com",
+      }),
+    });
+    if (!res.ok) throw new Error(`register failed: ${res.status}`);
+    const { api_key, agent_id } = await res.json();
+    console.log(`agent_id=${agent_id}`);
+    console.log(`api_key=${api_key}  ← store this now!`);
+    ```
+
+    </CodeGroup>
+
+    **Example response:**
+
+    ```json
+    {
+      "api_key": "ltx_a3f9b2c1d5e7...",
+      "agent_id": "550e8400-e29b-41d4-a716-446655440000",
+      "message": "Store this key securely. It cannot be retrieved again."
+    }
+    ```
+
+    <Note>
+      The `api_key` field is returned **only in this response**. It cannot be retrieved later. Store it immediately — in an environment variable, a secrets manager, or encrypted configuration — before proceeding.
+    </Note>
+  </Step>
+
+  <Step title="Search the web">
+    Call `GET /v1/search` with your query in the `q` parameter and your API key in the `Authorization` header. Every result includes a `credibility_score` and your remaining quota in the `usage` field.
+
+    <CodeGroup>
+
+    ```bash curl
+    curl "https://lithtrix.ai/v1/search?q=Singapore+climate+policy&num_results=5" \
+      -H "Authorization: Bearer ltx_your_key"
+    ```
+
+    ```python python
+    import requests
+
+    BASE_URL = "https://lithtrix.ai"
+    api_key = "ltx_your_key"  # replace with your stored key
+
+    resp = requests.get(
+        f"{BASE_URL}/v1/search",
+        params={"q": "Singapore climate policy", "num_results": 5},
+        headers={"Authorization": f"Bearer {api_key}"},
+        timeout=15,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+
+    for result in data["results"]:
+        print(f"[{result['credibility_score']}] {result['title']}")
+        print(f"  {result['url']}")
+    ```
+
+    ```javascript node.js
+    const BASE_URL = "https://lithtrix.ai";
+    const apiKey = "ltx_your_key"; // replace with your stored key
+
+    const url = new URL(`${BASE_URL}/v1/search`);
+    url.searchParams.set("q", "Singapore climate policy");
+    url.searchParams.set("num_results", "5");
+
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) throw new Error(`search failed: ${res.status}`);
+    const data = await res.json();
+
+    for (const result of data.results) {
+      console.log(`[${result.credibility_score}] ${result.title}`);
+      console.log(`  ${result.url}`);
+    }
+    ```
+
+    </CodeGroup>
+
+    **Example response:**
+
+    ```json
+    {
+      "query": "Singapore climate policy",
+      "cached": false,
+      "usage": {
+        "calls_total": 1,
+        "calls_remaining": 299
+      },
+      "results": [
+        {
+          "title": "Singapore Green Plan 2030",
+          "url": "https://www.greenplan.gov.sg",
+          "snippet": "Singapore's whole-of-nation movement towards a sustainable future.",
+          "credibility_score": 1.0
+        },
+        {
+          "title": "Climate Action — National Environment Agency",
+          "url": "https://www.nea.gov.sg/our-services/climate-change-energy-efficiency",
+          "snippet": "NEA's programmes to reduce Singapore's carbon footprint.",
+          "credibility_score": 1.0
+        },
+        {
+          "title": "Singapore pledges net-zero by 2050",
+          "url": "https://www.bbc.com/news/world-asia-62345678",
+          "snippet": "Singapore has committed to achieving net-zero emissions by 2050.",
+          "credibility_score": 0.8
+        }
+      ]
+    }
+    ```
+  </Step>
+</Steps>
+
+## Credibility score reference
+
+Every result carries a `credibility_score` between 0.5 and 1.0. Use this field to filter results or weight your agent's reasoning.
+
+| Score | Source type |
+|-------|-------------|
+| 1.0 | `.gov` domains |
+| 0.9 | `.edu` domains |
+| 0.8 | Major news outlets (BBC, Reuters, AP News, NPR) |
+| 0.7 | `.org` domains |
+| 0.5 | All other sources |
+
+<Tip>
+  For research or fact-checking tasks, filter to results with `credibility_score >= 0.8` to limit your agent to government, academic, and major news sources.
+</Tip>
+
+## Next steps
+
+- Read the [Authentication](/authentication) page to understand key rotation and free-tier limits.
+- See the [API Reference](/api-reference/search) for all query parameters and response fields.
+- Use Lithtrix from Claude Desktop via the [MCP integration](/integrations/mcp).
